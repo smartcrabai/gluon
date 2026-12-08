@@ -800,7 +800,7 @@ fn emit_embedded_sources(
     }
     out.push_str("    ])));\n    std::sync::Arc::clone(&SOURCE_MAP)\n}\n");
 
-    out.push_str("#[allow(dead_code)]\nstatic __GLUON_PUBLIC_ASSETS: &[(&'static str, &'static [u8])] = &[\n");
+    out.push_str("#[allow(dead_code)]\nstatic __GLUON_PUBLIC_ASSETS: &[(&str, &[u8])] = &[\n");
     for path in assets {
         let rel = path
             .strip_prefix(manifest_dir.join("public"))
@@ -1268,6 +1268,10 @@ mod tests {
         assert!(s.contains("pub fn __gluon_router"), "s: {s}");
         assert!(s.contains("axum::Router::new()"), "s: {s}");
         assert!(s.contains("static __GLUON_PUBLIC_ASSETS"), "s: {s}");
+        assert!(
+            s.contains("static __GLUON_PUBLIC_ASSETS: &[(&str, &[u8])]"),
+            "s: {s}"
+        );
         assert!(!s.contains("include_bytes!("), "unexpected assets: {s}");
         assert!(!s.contains("router.nest_service(\"/public\""), "{s}");
     }
