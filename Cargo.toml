@@ -66,7 +66,7 @@ sqlx = { version = "0.9", features = ["postgres", "runtime-tokio", "time"] }
 subtle = "2"
 syn = { version = "3", features = ["full"] }
 tempfile = "3"
-testcontainers-modules = { version = "0.15", default-features = false, features = [
+testcontainers-modules = { version = "0.16", default-features = false, features = [
   "postgres",
   "ring",
 ] }
