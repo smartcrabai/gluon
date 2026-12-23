@@ -50,7 +50,7 @@ and signed session cookies.
 The implemented set comprises:
 
 - `crates/gluon/tests/specs/csrf.qnt`, `csrf.als`, `package.json`,
-  `package-lock.json`, and `.gitignore`.
+  `bun.lock` (`package-lock.json` until the Bun follow-up), and `.gitignore`.
 - `crates/gluon/tests/csrf_spec.rs` and `tests/features/csrf.feature`.
 - `crates/gluon/Cargo.toml` and root `Cargo.lock` for cucumber 0.21.1.
 - `scripts/csrf-tools.env`, `setup-csrf-specs.sh`, `check-csrf-quint.sh`,
@@ -328,3 +328,25 @@ ports through `docker exec ... nc 127.0.0.1 5432`. A PostgreSQL protocol handsha
 confirmed the transport before the suites ran. No repository runtime settings
 or global Docker configuration were changed; this is not evidence that native
 OrbStack port forwarding was repaired. No new remote CI execution was observed.
+
+## Bun toolchain follow-up
+
+Since 2026-12-23 the formal helpers use Bun 1.5.0 instead of Node 22.14.0 and
+npm 10.9.2. `scripts/csrf-tools.env` pins `BUN_VERSION`, `bun.lock` keeps the same
+80 package versions and integrity values, and Quint runs on Bun through
+`bun --bun`. The Node and npm commands in the sections above are the historical
+record; use these commands now:
+
+```sh
+bash scripts/setup-csrf-specs.sh
+bun test --timeout 60000 ./scripts/check-csrf-runners.test.cjs
+bash scripts/check-csrf-quint.sh
+bash scripts/check-csrf-alloy.sh
+```
+
+No model, invariant, assertion, witness, seed, or bound changed. On Linux x64
+with OpenJDK 21.0.13.1, the three check commands gave the same results on
+Node 22.24.0 and on Bun 1.5.0:
+17/17 runner tests, 12 sequential and four concurrent witnesses, both
+1,000-sample simulations, all 10 sequential and six concurrent SMT checks, and
+nine UNSAT and 12 SAT Alloy commands.

@@ -2,8 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/csrf-tools.env
-[[ "$(node --version)" == "v$NODE_VERSION" ]]
-[[ "$(npm --version)" == "$NPM_VERSION" ]]
+[[ "$(bun --version)" == "$BUN_VERSION" ]]
 java -version 2>&1 | grep -F "\"${JAVA_VERSION%+*}\""
 java -XshowSettings:properties -version 2>&1 | grep -F "java.runtime.version = $JAVA_VERSION-"
 [[ "$(rustc --version)" == "rustc $RUSTUP_TOOLCHAIN "* ]]
@@ -16,9 +15,9 @@ printf '%s  %s\n' "$APALACHE_SHA256" target/formal-tools/apalache.tgz | shasum -
 mkdir -p "target/formal-tools/quint/apalache-dist-$APALACHE_VERSION"
 tar -xzf target/formal-tools/apalache.tgz -C "target/formal-tools/quint/apalache-dist-$APALACHE_VERSION"
 # package.json overrides pin patched archive readers while retaining Quint 0.29.1.
-npm --prefix crates/gluon/tests/specs ci --ignore-scripts
-[[ "$(crates/gluon/tests/specs/node_modules/.bin/quint --version)" == "$QUINT_VERSION" ]]
+bun install --cwd crates/gluon/tests/specs --frozen-lockfile --ignore-scripts
+[[ "$(bun --bun crates/gluon/tests/specs/node_modules/.bin/quint --version)" == "$QUINT_VERSION" ]]
 # Keep the actual pinned CLI help with the reports, including wildcard selection.
 java -jar target/formal-tools/alloy.jar version
 java -jar target/formal-tools/alloy.jar help exec > target/csrf-spec/alloy-help.log 2>&1
-crates/gluon/tests/specs/node_modules/.bin/quint verify --help > target/csrf-spec/quint-help.log
+bun --bun crates/gluon/tests/specs/node_modules/.bin/quint verify --help > target/csrf-spec/quint-help.log

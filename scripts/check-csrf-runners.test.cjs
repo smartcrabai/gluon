@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { test } = require('node:test');
+const { test } = require('bun:test');
 const { checkReceipt } = require('./check-csrf-alloy-results.cjs');
 const model = fs.readFileSync('crates/gluon/tests/specs/csrf.als', 'utf8');
 
@@ -60,7 +60,7 @@ test('Quint runner checks both models and continues all bounded verifications af
     fs.writeFileSync(path.join(root, 'scripts/csrf-tools.env'), `QUINT_VERSION=0.29.1\nAPALACHE_VERSION=0.51.1\nAPALACHE_SHA256=${hash}\n`);
     fs.writeFileSync(path.join(root, 'target/formal-tools/quint/apalache-dist-0.51.1/apalache/bin/apalache-mc'), '', { mode: 0o755 });
     const calls = path.join(root, 'calls.jsonl');
-    fs.writeFileSync(path.join(root, 'crates/gluon/tests/specs/node_modules/.bin/quint'), `#!/usr/bin/env node
+    fs.writeFileSync(path.join(root, 'crates/gluon/tests/specs/node_modules/.bin/quint'), `#!/usr/bin/env bun
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 if (args[0] === '--version') { console.log('0.29.1'); process.exit(0); }

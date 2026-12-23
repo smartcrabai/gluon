@@ -11,4 +11,4 @@ output="$(mktemp -d "$PWD/target/csrf-spec/alloy-XXXXXXXX")"
 java -jar target/formal-tools/alloy.jar exec --command '*' --solver sat4j \
   --type json --output "$output/instances" crates/gluon/tests/specs/csrf.als 2>&1 | tee "$output/cli.log"
 # Do not trust a zero process exit alone: enforce every SAT/UNSAT expectation.
-node scripts/check-csrf-alloy-results.cjs "$output/instances/receipt.json" | tee "$output/results.log"
+bun scripts/check-csrf-alloy-results.cjs "$output/instances/receipt.json" | tee "$output/results.log"
