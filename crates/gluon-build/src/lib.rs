@@ -372,6 +372,7 @@ pub fn run() -> Result<(), BuildError> {
     };
     let entries = scan(&app_dir)?;
     check_url_collisions(&entries)?;
+    check_module_collisions(&entries)?;
     let templates = scan_files(&app_dir, TEMPLATE_EXTENSIONS)?;
     let assets = scan_files(&public_dir, &[])?;
     let (tailwind_stylesheet, tailwind_inputs) = build_tailwind_stylesheet(
@@ -409,6 +410,29 @@ fn check_url_collisions(entries: &[Entry]) -> Result<(), BuildError> {
                 prev.display(),
                 entry.abs_path.display(),
             )));
+        }
+    }
+    Ok(())
+}
+
+/// Fails the build when two sibling directories mangle to the same module name
+/// (`user-list` and `user_list`), which rustc would otherwise report as a
+/// duplicate `mod` inside the generated file.
+fn check_module_collisions(entries: &[Entry]) -> Result<(), BuildError> {
+    use std::collections::HashMap;
+    let mut seen: HashMap<Vec<String>, &[String]> = HashMap::new();
+    for entry in entries {
+        for depth in 1..=entry.dir_segments.len() {
+            let dir = &entry.dir_segments[..depth];
+            let module = dir.iter().map(|seg| mangle_segment_for_mod(seg)).collect();
+            let known = *seen.entry(module).or_insert(dir);
+            if known != dir {
+                return Err(BuildError::Other(format!(
+                    "directories app/{} and app/{} need the same Rust module name; rename one",
+                    known.join("/"),
+                    dir.join("/"),
+                )));
+            }
         }
     }
     Ok(())
@@ -1151,6 +1175,29 @@ mod tests {
             make_entry(&["c"], "route", "/tmp/c/route.rs"),
         ];
         assert!(check_url_collisions(&entries).is_ok());
+    }
+
+    #[test]
+    fn check_module_collisions_names_both_directories() {
+        // Two URLs, but one module name: rustc would only report a duplicate `mod`.
+        let entries = vec![
+            make_entry(&["user-list", "a"], "page", "/tmp/user-list/a/page.rs"),
+            make_entry(&["user_list", "b"], "page", "/tmp/user_list/b/page.rs"),
+        ];
+        assert!(check_url_collisions(&entries).is_ok());
+        let msg = check_module_collisions(&entries).unwrap_err().to_string();
+        assert!(msg.contains("app/user-list"), "msg: {msg}");
+        assert!(msg.contains("app/user_list"), "msg: {msg}");
+    }
+
+    #[test]
+    fn check_module_collisions_ok_for_shared_and_distinct_directories() {
+        let entries = vec![
+            make_entry(&["users"], "page", "/tmp/users/page.rs"),
+            make_entry(&["users", "[id]"], "page", "/tmp/users/[id]/page.rs"),
+            make_entry(&["admin", "users"], "page", "/tmp/admin/users/page.rs"),
+        ];
+        assert!(check_module_collisions(&entries).is_ok());
     }
 
     // ---------- extract_http_methods ----------

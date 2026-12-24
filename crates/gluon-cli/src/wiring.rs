@@ -121,6 +121,8 @@ fn parse_blocks(body: &str) -> Result<Vec<Block>, String> {
     while i < lines.len() {
         if let Some(key) = open_marker_key(lines[i]) {
             let close = format!("{BIND_CLOSE_PREFIX}{key}>");
+            // `render_blocks` puts the indent of the region back on every line.
+            let indent = &lines[i][..lines[i].len() - lines[i].trim_start().len()];
             let mut body_lines: Vec<&str> = Vec::new();
             let mut j = i + 1;
             let mut found = false;
@@ -129,7 +131,7 @@ fn parse_blocks(body: &str) -> Result<Vec<Block>, String> {
                     found = true;
                     break;
                 }
-                body_lines.push(lines[j]);
+                body_lines.push(lines[j].strip_prefix(indent).unwrap_or(lines[j]));
                 j += 1;
             }
             if found {
@@ -374,6 +376,36 @@ mod tests {
             "// <gluon:bind:foo>",
             "</gluon:bind:foo>"
         ));
+    }
+
+    #[test]
+    fn inserting_a_bind_keeps_the_indentation_of_the_others() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("wiring.rs");
+        std::fs::write(&path, "    // <gluon:binds>\n    // </gluon:binds>\n").unwrap();
+        let multiline = "let b = builder;\nbuilder = {\n    b.bind(B)\n};";
+        insert_bind(&path, "usecase:b", multiline).unwrap();
+        insert_bind(&path, "usecase:a", "builder = builder.bind(A);").unwrap();
+        insert_bind(&path, "usecase:c", "builder = builder.bind(C);").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            concat!(
+                "    // <gluon:binds>\n",
+                "    // <gluon:bind:usecase:a>\n",
+                "    builder = builder.bind(A);\n",
+                "    // </gluon:bind:usecase:a>\n",
+                "    // <gluon:bind:usecase:b>\n",
+                "    let b = builder;\n",
+                "    builder = {\n",
+                "        b.bind(B)\n",
+                "    };\n",
+                "    // </gluon:bind:usecase:b>\n",
+                "    // <gluon:bind:usecase:c>\n",
+                "    builder = builder.bind(C);\n",
+                "    // </gluon:bind:usecase:c>\n",
+                "    // </gluon:binds>\n",
+            )
+        );
     }
 
     #[test]
